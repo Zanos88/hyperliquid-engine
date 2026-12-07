@@ -19,6 +19,8 @@ from data.feed import (
     _parse_candle,
     fetch_candles,
     fetch_funding_history,
+    fetch_l2_book,
+    fetch_meta,
     get_btc_sz_decimals,
 )
 
@@ -111,3 +113,19 @@ def test_fetch_funding_history_single_short_page_stops_immediately():
     out = fetch_funding_history("BTC", 1000, 2000, session=session)
     assert out == [(1000, 0.0001)]
     assert len(session.bodies) == 1  # no second request on a short page
+
+
+def test_fetch_meta_posts_meta_type_and_returns_payload():
+    payload = {"universe": [{"name": "BTC", "szDecimals": 5, "maxLeverage": 50}]}
+    session = _FakeSession([payload])
+    assert fetch_meta(session=session) == payload
+    assert session.bodies[0] == {"type": "meta"}  # no auth, no extra fields
+
+
+def test_fetch_l2_book_posts_coin_and_type_and_returns_payload():
+    payload = {"coin": "BTC", "time": 123,
+               "levels": [[{"px": "100", "sz": "1", "n": 2}],
+                          [{"px": "101", "sz": "1", "n": 3}]]}
+    session = _FakeSession([payload])
+    assert fetch_l2_book("BTC", session=session) == payload
+    assert session.bodies[0] == {"type": "l2Book", "coin": "BTC"}
