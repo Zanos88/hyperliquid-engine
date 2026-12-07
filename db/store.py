@@ -1,9 +1,10 @@
 """Postgres telemetry store (V2 build report section 7).
 
 Deployment-agnostic: connects via DATABASE_URL (Railway internal) or
-DATABASE_PUBLIC_URL (external/local runs). Low-cadence system — a fresh
-autocommit connection per operation keeps the failure surface small; no
-pooling needed at 1H-signal cadence with 5s-throttled telemetry.
+DATABASE_PUBLIC_URL (external/local runs). Low-cadence system — a single
+autocommit connection is reused per store/process (see `_connect`,
+transparently reconnecting if it dies); no pooling needed at 1H-signal
+cadence with 5s-throttled telemetry.
 
 A blocked intent (floor-guard trigger) is NOT an error path to swallow:
 `record_intent` returns False and writes a `db_trigger_block` risk event
